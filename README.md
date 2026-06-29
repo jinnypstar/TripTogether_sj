@@ -8,12 +8,59 @@ TripTogether는 여행지 탐색, AI 추천, 여행 코스 작성, 커뮤니티,
 
 ---
 
+## 🙋‍♀️ My Contribution
+
+> 본 저장소는 팀 프로젝트 TripTogether의 포트폴리오 제출용 repository입니다.
+> 전체 프로젝트 중 제가 담당한 기능과 구현 흐름을 중심으로 정리했습니다.
+
+### 담당 모듈
+
+저는 AI 연동을 중심으로 다음 세 개 모듈을 담당했습니다.
+
+| 모듈 | 경로 | 구현 내용 |
+|---|---|---|
+| AI 일정 생성 | `/courses/ai` (`ai` 패키지) | GPT-4o-mini Structured Outputs(`strict: true`) 기반 여행 일정 생성 |
+| 여행 코스 | `/courses` | 여행 코스 CRUD, 공개 코스 탐색, 소유권 기반 접근 제어 |
+| AI 여행 도우미 | `/assistant` | 다중 턴 여행 챗봇, 세션/DB 이중 대화 이력 관리 |
+
+> AI 일정 생성은 OpenAI 호출 로직이 `org.triptogether.ai` 패키지에 있고, 사용자 요청을 받는 컨트롤러는 `/courses/ai` 경로에 있습니다.
+
+각 모듈은 Controller, Service, MyBatis Mapper 계층부터 JSP 화면 연동까지 직접 구현했습니다.
+
+### 구현 과정에서 집중한 부분
+
+**AI 일정 생성 (`/courses/ai`)**
+
+- OpenAI Structured Outputs의 `strict: true` 스키마를 사용해 AI 응답이 항상 정해진 JSON 구조로 오도록 강제했습니다. 자유 형식 텍스트를 파싱하는 방식보다 응답 구조가 깨질 위험이 적고, 생성된 일정을 그대로 여행 코스 저장 로직에 연결할 수 있었습니다.
+- AI가 생성한 일정 결과를 사용자가 여행 코스로 저장할 수 있도록 일정 생성과 코스 저장을 연계했습니다.
+
+**여행 코스 (`/courses`)**
+
+- 코스 작성/조회/수정/삭제 기능을 구현하고, 공개 코스와 내 코스를 구분해 노출했습니다.
+- 조회와 수정 폼 진입 시에는 Controller에서 작성자 본인 여부와 공개 여부를 직접 비교해, 비공개 코스를 본인이 아닌 사용자가 열람하지 못하도록 막았습니다.
+- 수정/삭제 실행 시에는 로그인 사용자의 `user_idx`를 VO에 담아 Service로 전달해, 본인 소유 데이터에 대해서만 변경이 일어나도록 했습니다.
+
+**AI 여행 도우미 (`/assistant`)**
+
+- 이전 대화 맥락을 함께 전달하는 다중 턴 대화 구조로 챗봇을 구현했습니다.
+- 대화 이력을 세션과 DB에 이중으로 저장해, 진행 중인 대화는 세션에서 빠르게 다루고 종료된 대화는 DB에 보관해 사용자별로 다시 조회할 수 있도록 했습니다.
+
+### 표시 기준
+
+README 내 전체 기능 설명은 팀 프로젝트 기준으로 작성되어 있으며,
+목차와 본문에서 ⭐ 표시가 있는 섹션이 제가 직접 구현한 모듈입니다.
+
+---
+
 ## 목차
 
 - [기술 스택](#기술-스택)
 - [실행 방법](#실행-방법)
 - [프로젝트 구조](#프로젝트-구조)
 - [주요 기능](#주요-기능)
+- [⭐ AI 일정 생성](#-ai-일정-생성)
+- [⭐ 여행 코스](#-여행-코스)
+- [⭐ AI 여행 도우미](#-ai-여행-도우미)
 - [인증과 권한 구조](#인증과-권한-구조)
 - [여행지 탐색과 상세 페이지](#여행지-탐색과-상세-페이지)
 - [항공권 예매](#항공권-예매)
@@ -22,9 +69,9 @@ TripTogether는 여행지 탐색, AI 추천, 여행 코스 작성, 커뮤니티,
 - [포인트, 경험치, 레벨, 등급](#포인트-경험치-레벨-등급)
 - [아이템샵](#아이템샵)
 - [다국어와 번역 구조](#다국어와-번역-구조)
+- [사이트 안내 챗봇](#사이트-안내-챗봇)
 - [관리자와 최고관리자](#관리자와-최고관리자)
 - [차단, 신고, 모더레이션](#차단-신고-모더레이션)
-- [AI 연동](#ai-연동)
 - [DB 구조 요약](#db-구조-요약)
 - [개발 규칙과 주의사항](#개발-규칙과-주의사항)
 - [테스트와 빌드](#테스트와-빌드)
@@ -159,14 +206,14 @@ Windows PowerShell:
 ```text
 src/main/java/org/triptogether/
   admin/          관리자 기능
-  ai/             AI 여행 일정 생성
-  assistant/      AI 여행 도우미
+  ai/             AI 여행 일정 생성        ⭐
+  assistant/      AI 여행 도우미           ⭐
   auth/           로그인, 회원가입, OAuth, 이메일 인증
   cloudinary/     Cloudinary 연동
   common/         공통 컨트롤러, 챗봇, 공통 VO/유틸
   community/      커뮤니티 게시글, 댓글, 좋아요, 신고 연동
   config/         MVC, 보안, 인터셉터, Bean 설정
-  courses/        여행 코스 작성, AI 코스 생성
+  courses/        여행 코스 작성, AI 코스 생성   ⭐
   detail/         여행지 상세 페이지
   explore/        여행지 탐색, 추천, 번역 캐시
   flight/         항공권 mock 조회/예매/취소
@@ -181,6 +228,8 @@ src/main/java/org/triptogether/
   superAdmin/     최고관리자
   travelPackage/  여행 패키지 등록/승인/예약
 ```
+
+> ⭐ 표시 모듈(`ai`, `assistant`, `courses`)이 제가 담당한 영역입니다.
 
 주요 리소스 구조:
 
@@ -216,9 +265,9 @@ superAdmin, wallet
 - Kakao, Naver, Google OAuth 로그인 및 계정 연동
 - 여행지 탐색, 좋아요, 찜하기, AI 추천
 - 여행지 상세 정보, 지도, 리뷰, 리뷰 좋아요, 리뷰 신고, 유저 신고
-- 여행 코스 작성, 공개/내 코스 조회, AI 일정 생성
+- 여행 코스 작성, 공개/내 코스 조회, AI 일정 생성 ⭐
 - 커뮤니티 게시글, 댓글, 답글, 좋아요, 신고, 질문 채택
-- AI 여행 도우미, 사이트 안내 챗봇
+- AI 여행 도우미 ⭐, 사이트 안내 챗봇
 - 항공권 mock 조회, 예매, 취소
 - 여행 패키지 조회, 예약, 취소
 - 캐시 충전, 마일리지, 포인트, 자산 변동 이력
@@ -244,6 +293,132 @@ superAdmin, wallet
 - 관리자 AI 도우미/챗봇 사용량 및 차단 관리
 - 번역 관리
 - 최고관리자 권한/그룹/정책/조직/급여 관리
+
+---
+
+## ⭐ AI 일정 생성
+
+> 담당 모듈입니다.
+
+관련 모듈:
+
+```text
+courses/   AiPlanController (사용자 요청 처리, /courses/ai)
+ai/        AiPlanGPTService (OpenAI 호출, 프롬프트/스키마 구성)
+```
+
+주요 URL:
+
+```text
+GET  /courses/ai/form       AI 일정 생성 폼
+POST /courses/ai/generate   AI 일정 생성 및 코스 저장
+```
+
+주요 기능:
+
+- 여행지/기간/동행/스타일/예산/추가요청 기반 일정 생성
+- OpenAI GPT Structured Outputs(`strict: true`) 기반 구조화 응답
+- 여행 코스 작성 폼과 연계
+- AI가 생성한 일정 결과를 사용자가 여행 코스로 저장
+
+설계 포인트:
+
+- 응답 스키마에 `strict: true`를 적용해 AI가 항상 정해진 JSON 구조(`title`, `summary`, `days[].spots[]`)로만 응답하도록 강제했습니다. 자유 형식 텍스트를 파싱하는 방식보다 응답 구조가 깨질 위험이 적습니다.
+- `developer` 프롬프트에서 JSON 외 설명/마크다운/코드블록 출력을 금지하고, 스키마로 한 번 더 강제해 응답 형식을 이중으로 고정했습니다.
+- 구조화된 응답이므로 별도 파싱 보정 없이 일정 결과를 그대로 여행 코스 저장 로직에 연결할 수 있습니다.
+- 일정 생성 요청 처리(`AiPlanController`)와 OpenAI 호출 로직(`AiPlanGPTService`)을 분리해, 컨트롤러는 흐름 제어에, 서비스는 프롬프트 구성과 외부 API 호출에 집중하도록 했습니다.
+
+---
+
+## ⭐ 여행 코스
+
+> 담당 모듈입니다.
+
+관련 모듈:
+
+```text
+courses/   TravelPlanController
+```
+
+주요 URL:
+
+```text
+GET  /courses                       여행 코스 메인 화면
+GET  /courses/my                    내 여행일정 목록
+GET  /courses/public                공개 일정 목록
+GET  /courses/write                 일정 작성 폼
+POST /courses/insert                일정 생성
+GET  /courses/detail?planId={id}    일정 상세 조회
+GET  /courses/edit?planId={id}      일정 수정 폼
+POST /courses/edit                  일정 수정 저장
+POST /courses/delete                일정 삭제
+```
+
+주요 기능:
+
+- 여행 코스 작성 (Create)
+- 공개 코스 탐색 / 내 코스 조회 (Read)
+- 코스 수정 (Update)
+- 코스 삭제 (Delete)
+- AI 일정 생성 결과를 코스로 저장 (`plan_source`로 MANUAL/AI 구분)
+- 작성자 소유권 기반 접근 제어
+
+설계 포인트:
+
+- 공개 코스와 내 코스를 분리해, 탐색 화면에서는 공개 코스만 노출하고 관리 기능은 작성자 본인에게만 제공했습니다.
+- 상세 조회 시 비공개 코스는 작성자 본인만 열람할 수 있도록 Controller에서 작성자/공개 여부를 비교해 차단했습니다.
+- 수정/삭제 실행 시에는 로그인 사용자의 `user_idx`를 VO에 담아 Service로 전달해, 본인 소유 데이터만 변경되도록 했습니다.
+- 직접 입력 일정과 AI 생성 일정을 `plan_source` 값으로 구분해, 같은 코스 구조 안에서 두 출처를 함께 관리했습니다.
+
+관련 테이블:
+
+```text
+TRAVEL_PLAN
+plan_spot
+```
+
+---
+
+## ⭐ AI 여행 도우미
+
+> 담당 모듈입니다.
+
+관련 모듈:
+
+```text
+assistant/
+```
+
+주요 URL:
+
+```text
+GET  /assistant
+POST /assistant/chat
+GET  /assistant/history/{chatPostIdx}
+POST /assistant/history/{chatPostIdx}/title
+POST /assistant/history/{chatPostIdx}/delete
+POST /assistant/reset
+```
+
+주요 기능:
+
+- 다중 턴 여행 상담
+- 대화 이력 저장
+- 대화 제목 수정
+- 대화 삭제
+- 사용자별 이전 대화 조회
+
+설계 포인트:
+
+- 이전 대화 맥락을 함께 전달하는 다중 턴 구조로 구현해, 후속 질문에서도 앞선 대화를 반영하도록 했습니다.
+- 대화 이력을 세션과 DB에 이중으로 저장했습니다. 진행 중인 대화는 세션에서 빠르게 다루고, 종료된 대화는 DB에 보관해 사용자별로 다시 조회할 수 있습니다.
+
+관련 테이블:
+
+```text
+CHAT_POST
+CHAT_COMMENT
+```
 
 ---
 
@@ -758,6 +933,48 @@ ADMIN_TRANSLATION_SOURCE_SNAPSHOT
 
 ---
 
+## 사이트 안내 챗봇
+
+관련 모듈:
+
+```text
+common/ChatbotController
+```
+
+주요 URL:
+
+```text
+POST   /chatbot/ask
+GET    /chatbot/conversations
+GET    /chatbot/conversations/{id}/messages
+PATCH  /chatbot/conversations/{id}/title
+PATCH  /chatbot/conversations/order
+DELETE /chatbot/conversations/{id}
+POST   /chatbot/link-click
+```
+
+기능:
+
+- 사이트 기능 안내
+- 링크 추천
+- 빠른 답변
+- 대화 목록 관리
+- 링크 클릭 로그
+- 사용량/차단/할당량 관리
+
+관련 테이블:
+
+```text
+CHATBOT_CONVERSATION
+CHATBOT_MESSAGE
+CHATBOT_LINK_CLICK
+CHATBOT_BLOCK
+CHATBOT_DAILY_USAGE
+CHATBOT_GRADE_QUOTA
+```
+
+---
+
 ## 관리자와 최고관리자
 
 ### 관리자
@@ -896,81 +1113,6 @@ ADMIN_ASSISTANT_MODERATION
 
 ---
 
-## AI 연동
-
-### AI 여행 도우미
-
-관련 모듈:
-
-```text
-assistant/
-```
-
-주요 URL:
-
-```text
-GET  /assistant
-POST /assistant/chat
-GET  /assistant/history/{chatPostIdx}
-POST /assistant/history/{chatPostIdx}/title
-POST /assistant/history/{chatPostIdx}/delete
-POST /assistant/reset
-```
-
-기능:
-
-- 다중 턴 여행 상담
-- 대화 이력 저장
-- 대화 제목 수정
-- 대화 삭제
-- 사용자별 이전 대화 조회
-
-### 사이트 안내 챗봇
-
-관련 모듈:
-
-```text
-common/ChatbotController
-```
-
-주요 URL:
-
-```text
-POST   /chatbot/ask
-GET    /chatbot/conversations
-GET    /chatbot/conversations/{id}/messages
-PATCH  /chatbot/conversations/{id}/title
-PATCH  /chatbot/conversations/order
-DELETE /chatbot/conversations/{id}
-POST   /chatbot/link-click
-```
-
-기능:
-
-- 사이트 기능 안내
-- 링크 추천
-- 빠른 답변
-- 대화 목록 관리
-- 링크 클릭 로그
-- 사용량/차단/할당량 관리
-
-### AI 일정 생성
-
-관련 모듈:
-
-```text
-ai/
-courses/
-```
-
-기능:
-
-- 여행 기간/목적지 기반 일정 생성
-- 여행 코스 작성 폼과 연계
-- AI가 생성한 일정 결과를 사용자가 여행 코스로 저장 가능
-
----
-
 ## DB 구조 요약
 
 `TripTogetherDB.sql` 기준 생성문은 96개입니다. 테이블은 도메인별로 분리되어 있고, 상태값과 이력 테이블을 많이 사용하는 구조입니다.
@@ -1017,7 +1159,7 @@ COMMUNITY_TAG_RELATION
 COMMUNITY_POST_TAG
 ```
 
-### 여행 코스
+### 여행 코스 ⭐
 
 ```text
 TRAVEL_PLAN
@@ -1099,11 +1241,11 @@ SYSTEM_POLICY
 SYSTEM_POLICY_HISTORY
 ```
 
-### AI/챗봇
+### AI/챗봇 ⭐
 
 ```text
-CHAT_POST
-CHAT_COMMENT
+CHAT_POST              ⭐
+CHAT_COMMENT           ⭐
 CHATBOT_CONVERSATION
 CHATBOT_MESSAGE
 CHATBOT_LINK_CLICK
